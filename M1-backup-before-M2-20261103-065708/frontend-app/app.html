@@ -1,0 +1,677 @@
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">S</div>
+      <div>
+        <strong>SkillSphere</strong>
+        <small>NEXUS PLATFORM</small>
+      </div>
+    </div>
+
+    <div class="workspace-label">WORKSPACE</div>
+
+    <nav>
+      @for (item of modules; track item.name) {
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeModule === item.name"
+        (click)="selectModule(item.name)"
+      >
+        <span class="nav-icon">{{ item.icon }}</span>
+        <span>{{ item.name }}</span>
+      </button>
+      }
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="admin-avatar">AD</div>
+      <div>
+        <strong>Administrator</strong>
+        <small>Learning &amp; Development</small>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div class="breadcrumb">
+          Workspace <span>/</span> {{ activeModule }}
+        </div>
+        <h1>{{ activeModule }}</h1>
+      </div>
+
+      <div class="topbar-right">
+        <span class="online-dot"></span>
+        <span>SkillSphere API</span>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+
+        <div class="user-avatar">AD</div>
+      </div>
+    </header>
+
+    @if (apiError) {
+    <div class="alert" role="alert">{{ apiError }}</div>
+    }
+
+    @if (message) {
+    <div class="form-message global-message" role="status">
+      {{ message }}
+    </div>
+    }
+
+    @if (activeModule === 'Dashboard') {
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="hero-label">ENTERPRISE LEARNING PLATFORM</span>
+
+        <h2>Develop talent.<br />Unlock potential.</h2>
+
+        <p>
+          One unified workspace for employee skills, assessments,
+          certifications and career growth.
+        </p>
+
+        <button
+          class="hero-button"
+          type="button"
+          (click)="selectModule('Employee Management')"
+        >
+          Manage employees <span>→</span>
+        </button>
+      </div>
+
+      <div class="hero-art">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="hero-star">✦</div>
+        <div class="hero-mini">
+          SKILLS<br />
+          <strong>GROWTH</strong>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title">
+      <div>
+        <h2>Platform overview</h2>
+        <p>Live records returned by the backend</p>
+      </div>
+      <span class="period-pill">LIVE DATA</span>
+    </div>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <div class="stat-heading">
+          <span>Total employees</span>
+          <span class="stat-icon purple">♙</span>
+        </div>
+        <div class="stat-value">{{ employees.length }}</div>
+        <div class="stat-foot">Employee profiles</div>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-heading">
+          <span>Skills catalogue</span>
+          <span class="stat-icon blue">✦</span>
+        </div>
+        <div class="stat-value">{{ skills.length }}</div>
+        <div class="stat-foot">Available skills</div>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-heading">
+          <span>Assessments</span>
+          <span class="stat-icon orange">✓</span>
+        </div>
+        <div class="stat-value">{{ assessments.length }}</div>
+        <div class="stat-foot">Assessment attempts</div>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-heading">
+          <span>Certificates</span>
+          <span class="stat-icon green">▤</span>
+        </div>
+        <div class="stat-value">{{ certifications.length }}</div>
+        <div class="stat-foot">Issued certificates</div>
+      </article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <span class="overline">QUICK ACTION</span>
+            <h2>Register employee</h2>
+          </div>
+        </div>
+
+        <p class="muted">
+          Use the Employee Management module to add employee details.
+        </p>
+
+        <button
+          class="primary-button"
+          type="button"
+          (click)="selectModule('Employee Management')"
+        >
+          + Add employee
+        </button>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <span class="overline">ASSESSMENT WORKFLOW</span>
+            <h2>Issue certificates automatically</h2>
+          </div>
+        </div>
+
+        <p class="muted">
+          Save an assessment score. A certificate is created when the
+          score is 70/100 or above.
+        </p>
+
+        <button
+          class="primary-button"
+          type="button"
+          (click)="selectModule('Assessments')"
+        >
+          Record assessment
+        </button>
+      </article>
+    </section>
+
+    <section class="panel directory-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="overline">PEOPLE DIRECTORY</span>
+          <h2>Employees</h2>
+        </div>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="selectModule('Employee Management')"
+        >
+          Open directory →
+        </button>
+      </div>
+
+      @if (employees.length === 0) {
+      <div class="empty-state">
+        <div class="empty-symbol">♙</div>
+        <h3>No employee records yet</h3>
+        <p>Register an employee to begin.</p>
+      </div>
+      } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>EMPLOYEE</th>
+            <th>DEPARTMENT</th>
+            <th>ROLE</th>
+            <th>PRIMARY SKILL</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (e of employees; track e.id) {
+          <tr>
+            <td>{{ e.id }}</td>
+            <td>
+              <strong>{{ e.name }}</strong>
+              <small class="cell-sub">{{ e.email }}</small>
+            </td>
+            <td>{{ e.department }}</td>
+            <td>{{ e.jobRole || '—' }}</td>
+            <td>{{ e.primarySkill || '—' }}</td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+      }
+    </section>
+    } @else {
+    <section class="module-banner">
+      <span class="overline">SKILLSPHERE NEXUS MODULE</span>
+      <h2>{{ activeModule }}</h2>
+      <p>{{ activeDef.description }}</p>
+    </section>
+
+    @if (activeModule === 'Certifications') {
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Issued certificates</h2>
+          <p class="muted">
+            Generated automatically for assessments scoring 70 or higher.
+          </p>
+        </div>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      @if (certifications.length === 0) {
+      <div class="empty-state">
+        <h3>No certificates yet</h3>
+        <p>Record a passing assessment to issue the first certificate.</p>
+      </div>
+      } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>CERTIFICATE NO.</th>
+            <th>EMPLOYEE</th>
+            <th>CERTIFICATION</th>
+            <th>SCORE</th>
+            <th>ISSUED</th>
+            <th>STATUS</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (c of certifications; track c.id) {
+          <tr>
+            <td>{{ c.certificateNumber || ('CERT-' + c.id) }}</td>
+            <td>
+              {{ c.employee?.name || ('Employee #' + c.employee?.id) }}
+            </td>
+            <td>{{ c.certificationName }}</td>
+            <td>{{ c.score ?? '—' }}/100</td>
+            <td>{{ c.issueDate || '—' }}</td>
+            <td>
+              <span class="skill-chip">{{ c.status }}</span>
+            </td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+      }
+    </section>
+    } @else {
+    <section class="panel form-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="overline">DATA ENTRY</span>
+          <h2>{{ activeModule }} form</h2>
+        </div>
+      </div>
+
+      @if (activeModule === 'Assessments') {
+      <p class="muted">
+        Use an existing Employee ID. Optional Skill ID must exist in
+        the skills catalogue. Passing score: 70/100.
+      </p>
+      }
+
+      @if (activeModule === 'Employee Management') {
+      <p class="muted">
+        Employee details are saved through Spring Boot.
+      </p>
+      }
+
+      @if (activeModule === 'Skill Management') {
+      <p class="muted">
+        Create a skill before linking it to employee assessments.
+      </p>
+      }
+
+      <form #moduleForm (submit)="submitForm($event, moduleForm)">
+        <div class="form-grid">
+          @for (field of activeDef.fields; track field.name) {
+          <label>
+            {{ field.label }}
+
+            @if (field.required) {
+            <span>*</span>
+            }
+
+            @if (field.type === 'textarea') {
+            <textarea
+              [name]="field.name"
+              [required]="field.required || false"
+              [placeholder]="field.placeholder || ''"
+              rows="3"
+            ></textarea>
+            } @else {
+            <input
+              [name]="field.name"
+              [type]="field.type || 'text'"
+              [required]="field.required || false"
+              [placeholder]="field.placeholder || ''"
+              [min]="field.type === 'number' ? 0 : null"
+              [max]="field.name === 'score' || field.name === 'progress' ? 100 : null"
+              [step]="field.type === 'number' ? 1 : null"
+            />
+            }
+          </label>
+          }
+        </div>
+
+        <button
+          class="primary-button"
+          type="submit"
+          [disabled]="loading"
+        >
+          {{ loading ? 'Saving…' : 'Save ' + activeModule }}
+        </button>
+      </form>
+    </section>
+
+    @if (activeModule === 'Employee Management') {
+    <section class="panel">
+      <div class="panel-heading">
+        <h2>Employee directory</h2>
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>NAME</th>
+            <th>EMAIL</th>
+            <th>DEPARTMENT</th>
+            <th>ROLE</th>
+            <th>ACTION</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (e of employees; track e.id) {
+          <tr>
+            <td>{{ e.id }}</td>
+            <td>{{ e.name }}</td>
+            <td>{{ e.email }}</td>
+            <td>{{ e.department }}</td>
+            <td>{{ e.jobRole || '—' }}</td>
+            <td>
+              <button
+                class="danger-button"
+                type="button"
+                (click)="deleteEmployee(e.id)"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    } @else if (activeModule === 'Skill Management') {
+    <section class="panel">
+      <div class="panel-heading">
+        <h2>Skills catalogue</h2>
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>SKILL</th>
+            <th>CATEGORY</th>
+            <th>DESCRIPTION</th>
+            <th>ACTION</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (s of skills; track s.id) {
+          <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.name }}</td>
+            <td>{{ s.category }}</td>
+            <td>{{ s.description || '—' }}</td>
+            <td>
+              <button
+                class="danger-button"
+                type="button"
+                (click)="deleteSkill(s.id)"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    } @else if (activeModule === 'Assessments') {
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Assessment history</h2>
+          <p class="muted">
+            Review scores and assessment outcomes.
+          </p>
+        </div>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      @if (assessments.length === 0) {
+      <div class="empty-state">
+        <h3>No assessments recorded yet</h3>
+        <p>
+          Submit an assessment above. The saved result will appear here.
+        </p>
+      </div>
+      } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>EMPLOYEE</th>
+            <th>SKILL</th>
+            <th>SCORE</th>
+            <th>RESULT</th>
+            <th>DATE</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (a of assessments; track a.id) {
+          <tr>
+            <td>{{ a.id }}</td>
+            <td>
+              {{ a.employee?.name || ('Employee #' + a.employee?.id) }}
+            </td>
+            <td>{{ a.skill?.name || 'General' }}</td>
+            <td>
+              <strong>{{ a.score ?? 0 }}/100</strong>
+            </td>
+            <td>
+                          <span
+                            class="skill-chip"
+                            [class.result-passed]="a.passed === true"
+                            [class.result-failed]="a.passed === false"
+                          >
+                            {{ a.passed ? 'PASSED' : 'NOT PASSED' }}
+                          </span>
+            </td>
+            <td>{{ a.assessedOn || '—' }}</td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+      }
+    </section>
+    } @else if (isGenericModule) {
+    <section class="panel saved-records-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="overline">RECORD MANAGEMENT</span>
+          <h2>Saved {{ activeModule }} records</h2>
+          <p class="muted">
+            View the saved information below. Records are loaded from
+            the backend and can be refreshed or deleted.
+          </p>
+        </div>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="loadRecords()"
+          [disabled]="loading"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      @if (records.length === 0) {
+      <div class="empty-state">
+        <div class="empty-symbol">▤</div>
+        <h3>No records yet</h3>
+        <p>
+          Complete the {{ activeModule }} form above and save your
+          first record.
+        </p>
+      </div>
+      } @else {
+      <div class="records-grid">
+        @for (r of records; track r.id) {
+        <article class="record-card professional-record">
+          <div class="record-top">
+            <div class="record-heading">
+                        <span class="record-eyebrow">
+                          RECORD #{{ r.id }}
+                        </span>
+              <h3>{{ r.title || activeModule }}</h3>
+            </div>
+
+            <button
+              class="danger-button"
+              type="button"
+              (click)="deleteRecord(r.id)"
+            >
+              Delete
+            </button>
+          </div>
+
+          @if (r.createdAt) {
+          <p class="record-created">
+            <span class="record-status-dot"></span>
+            Created: {{ r.createdAt }}
+          </p>
+          }
+
+          <div class="record-divider"></div>
+
+          <div class="record-details-grid">
+            @for (field of recordEntries(r.details); track field.key) {
+            <div
+              class="record-detail"
+              [class.record-full-width]="field.wide"
+            >
+                          <span class="record-field-label">
+                            {{ field.label }}
+                          </span>
+
+              @if (field.key === 'progress') {
+              <div class="record-progress">
+                <div class="progress-heading">
+                  <span>Completion</span>
+                  <strong>{{ field.value }}%</strong>
+                </div>
+
+                <div class="progress-track">
+                  <div
+                    class="progress-fill"
+                    [style.width.%]="progressValue(field.value)"
+                  ></div>
+                </div>
+              </div>
+              } @else if (field.key === 'requiredSkills') {
+              <div class="record-skills">
+                @for (
+                skill of field.value.split(',');
+                track $index
+                ) {
+                @if (skill.trim()) {
+                <span class="record-skill-chip">
+                                    {{ skill.trim() }}
+                                  </span>
+                }
+                }
+              </div>
+              } @else {
+              <strong class="record-field-value">
+                {{ field.value || '—' }}
+              </strong>
+              }
+            </div>
+            }
+
+            @if (recordEntries(r.details).length === 0) {
+            <div class="record-detail record-full-width">
+              <span class="record-field-label">Details</span>
+              <strong class="record-field-value">
+                No displayable details were found for this record.
+              </strong>
+            </div>
+            }
+          </div>
+        </article>
+        }
+      </div>
+      }
+    </section>
+    }
+    }
+    }
+
+    <footer>
+      SkillSphere Nexus
+      <span>•</span>
+      Enterprise Learning, Certification &amp; Career Development
+    </footer>
+  </main>
+</div>

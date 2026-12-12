@@ -1,0 +1,157 @@
+<div class="layout">
+  <aside class="sidebar" [class.open]="mobileNavOpen">
+    <div class="brand"><div class="brand-symbol">S</div><div><strong>SkillSphere</strong><small>NEXUS · ENTERPRISE</small></div></div>
+    <div class="nav-scroll">
+      <div class="nav-caption">WORKSPACE</div>
+      <button class="nav-link" [class.selected]="activeModule === 'Dashboard'" (click)="selectModule('Dashboard')"><span>⌂</span> Dashboard</button>
+      <div class="nav-caption group-caption">LEARNING EXPERIENCE</div>
+      <button class="nav-link" [class.selected]="activeModule === 'Learning Academy'" (click)="selectModule('Learning Academy')"><span>▶</span><span class="nav-label">Learning Academy</span></button>
+      @for (section of groupModules; track section.group) {
+        <div class="nav-caption group-caption">{{section.group}}</div>
+        @for (item of section.items; track item.name) {
+          <button class="nav-link" [class.selected]="activeModule === item.name" (click)="selectModule(item.name)">
+            <span>{{item.icon}}</span><span class="nav-label">{{item.name}}</span>
+          </button>
+        }
+      }
+    </div>
+    <div class="sidebar-profile"><div class="profile-avatar">AD</div><div><strong>Administrator</strong><small>Platform workspace</small></div></div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu" (click)="mobileNavOpen = !mobileNavOpen">☰</button>
+      <div><div class="crumb">SkillSphere Nexus <span>/</span> {{activeModule}}</div><h1>{{activeModule}}</h1></div>
+      <div class="top-actions"><span class="demo-status"><i></i> Frontend demo mode</span><div class="top-avatar">AD</div></div>
+    </header>
+
+    @if (toast) { <div class="toast" role="status">✓ {{toast}}</div> }
+
+    @if (activeModule === 'Dashboard') {
+      <section class="welcome-panel">
+        <div><div class="eyebrow">ENTERPRISE LEARNING & TALENT PLATFORM</div><h2>Build skills.<br><em>Grow careers.</em></h2><p>One connected workspace for employee capabilities, learning journeys, career mobility and workforce development.</p><button class="button primary" (click)="selectModule('Course Management')">Explore learning management <span>→</span></button></div>
+        <div class="welcome-graphic"><div class="graphic-ring ring-a"></div><div class="graphic-ring ring-b"></div><div class="graphic-core">S</div><div class="float-chip chip-one">✦ Skills</div><div class="float-chip chip-two">↗ Growth</div><div class="float-chip chip-three">▣ Learning</div></div>
+      </section>
+      <div class="section-heading"><div><h2>Platform overview</h2><p>Sample data for frontend review · saved in this browser</p></div><span class="date-chip">ALL MILESTONES</span></div>
+      <section class="metric-grid">
+        <article class="metric-card"><div class="metric-top"><span>Employees</span><b class="metric-icon lavender">♙</b></div><strong>{{employeesCount}}</strong><small>Employee profiles</small></article>
+        <article class="metric-card"><div class="metric-top"><span>Courses</span><b class="metric-icon blue">▣</b></div><strong>{{coursesCount}}</strong><small>Learning catalogue</small></article>
+        <article class="metric-card"><div class="metric-top"><span>Enrollments</span><b class="metric-icon peach">⇥</b></div><strong>{{enrollmentsCount}}</strong><small>Course registrations</small></article>
+        <article class="metric-card"><div class="metric-top"><span>Completion rate</span><b class="metric-icon mint">✓</b></div><strong>{{completionRate}}%</strong><small>{{completionCount}} completed records</small></article>
+      </section>
+      <section class="chart-grid">
+        <article class="panel chart-panel"><div class="panel-heading"><div><h3>Skill Category Distribution</h3><p>Skills grouped by category</p></div></div>
+          <div class="chart-content"><div class="pie-chart" [style.background]="skillPieStyle"></div><div class="chart-legend">
+            @for (item of skillCategoryData; track item.name) { <div class="legend-row"><i [style.background]="item.color"></i><span>{{item.name}}</span><b>{{item.count}}</b></div> }
+          </div></div>
+        </article>
+        <article class="panel chart-panel"><div class="panel-heading"><div><h3>Certification Health & Compliance</h3><p>Active, expiring and expired certifications</p></div></div>
+          <div class="chart-content"><div class="pie-chart" [style.background]="certificationPieStyle"></div><div class="chart-legend">
+            @for (item of certificationHealthData; track item.name) { <div class="legend-row"><i [style.background]="item.color"></i><span>{{item.name}}</span><b>{{item.count}}</b></div> }
+          </div></div>
+        </article>
+      </section>
+      <section class="dashboard-columns">
+        <article class="panel"><div class="panel-heading"><div><h3>Milestone workspace</h3><p>Navigate through the complete project scope</p></div></div>
+          @for (section of groupModules; track section.group) {
+            <div class="milestone-row"><div class="milestone-index">{{ $index + 1 }}</div><div class="milestone-copy"><strong>{{section.group}}</strong><small>{{section.items.length}} frontend modules</small></div><button class="text-action" (click)="selectModule(section.items[0].name)">Open →</button></div>
+          }
+        </article>
+        <article class="panel quick-panel"><div class="panel-heading"><div><h3>Quick actions</h3><p>Start with a common task</p></div></div>
+          <button class="quick-action" (click)="selectModule('Employee Management')"><span class="quick-icon">♙</span><span><b>Add employee</b><small>Create an employee profile</small></span><i>→</i></button>
+          <button class="quick-action" (click)="selectModule('Course Management')"><span class="quick-icon">▣</span><span><b>Create course</b><small>Add a learning course</small></span><i>→</i></button>
+          <button class="quick-action" (click)="selectModule('Learning Paths')"><span class="quick-icon">⌁</span><span><b>Build learning path</b><small>Organize courses into a journey</small></span><i>→</i></button>
+          <button class="quick-action" (click)="selectModule('Learning Analytics')"><span class="quick-icon">▤</span><span><b>View analytics</b><small>Review learning outcomes</small></span><i>→</i></button>
+        </article>
+      </section>
+      <div class="notice"><b>Frontend preview:</b> Sample records are stored in browser local storage. Backend APIs and PostgreSQL integration will be connected after the complete UI is approved.</div>
+    } @else if (activeModule === 'Learning Academy') {
+      <section class="module-intro"><div><div class="eyebrow">MILESTONE 2 · LEARNING</div><p>Enroll in a course, watch lessons, take the assessment and earn a certificate.</p></div><span class="module-count">{{enrolledCourseIds.length}} enrolled</span></section>
+      @if (!selectedCourse) {
+        <section class="learning-grid">
+          @for (course of learningCourses; track course.id) {
+            <article class="panel course-card"><div class="course-art"><span>▶</span><small>{{course.category}}</small></div>
+              <div class="course-body"><div class="course-meta"><span>{{course.level}}</span><span>{{course.duration}}</span></div><h3>{{course.title}}</h3><p>{{course.description}}</p>
+                <div class="course-footer">
+                  @if (passedCourseIds.includes(course.id)) { <span class="course-status passed">✓ Completed</span> }
+                  @else if (enrolledCourseIds.includes(course.id)) { <span class="course-status">Enrolled</span> }
+                  @else { <span class="course-status">Not enrolled</span> }
+                  <button class="button primary" (click)="enrollCourse(course)">{{enrolledCourseIds.includes(course.id) ? 'Continue learning' : 'Enroll now'}} →</button>
+                </div>
+              </div>
+            </article>
+          }
+        </section>
+      } @else {
+        <section class="panel learning-player">
+          <div class="player-heading"><div><span class="eyebrow">COURSE PLAYER</span><h2>{{selectedCourse.title}}</h2><p>Lesson {{selectedLesson + 1}} of {{selectedCourse.lessons.length}} · {{selectedCourse.lessons[selectedLesson]}}</p></div><button class="button outline" (click)="closeCourse()">← All courses</button></div>
+          @if (!quizStarted) {
+            <div class="video-frame"><iframe [src]="selectedVideoUrl" title="Course lesson video" allowfullscreen></iframe></div>
+            <div class="lesson-controls"><button class="button outline" (click)="previousLesson()" [disabled]="selectedLesson===0">← Previous lesson</button><span>{{selectedLesson + 1}} / {{selectedCourse.lessons.length}}</span><button class="button primary" (click)="selectedLesson===selectedCourse.lessons.length-1 ? startQuiz() : nextLesson()">{{selectedLesson===selectedCourse.lessons.length-1 ? 'Take final test' : 'Next lesson →'}}</button></div>
+            <div class="lesson-list"><h3>Course lessons</h3>@for (lesson of selectedCourse.lessons; track lesson; let i=$index) { <button [class.active-lesson]="selectedLesson===i" (click)="selectedLesson=i"><span>{{i+1}}</span>{{lesson}} <b>{{selectedLesson===i ? 'Playing' : '▶'}}</b></button> }</div>
+          } @else {
+            <div class="quiz-area"><h3>Final assessment</h3><p>Answer all 5 questions. You need {{passMark}}% to pass and generate your certificate.</p>
+              @for (q of quizQuestions; track q.question; let qi=$index) {
+                <div class="quiz-question"><strong>{{qi+1}}. {{q.question}}</strong>
+                  @for (option of q.options; track option; let oi=$index) { <label><input type="radio" [name]="'question'+qi" [checked]="quizAnswers[qi]===oi" (change)="quizAnswers[qi]=oi"> {{option}}</label> }
+                </div>
+              }
+              @if (!quizSubmitted) { <button class="button primary" (click)="submitQuiz()">Submit test</button> }
+              @if (quizSubmitted) {
+                <div class="quiz-result" [class.result-pass]="quizScore>=passMark"><h3>{{quizScore>=passMark ? 'Congratulations! You passed.' : 'Not passed yet. Keep learning and try again.'}}</h3><strong>{{quizScore}}%</strong><p>{{quizScore>=passMark ? 'You can now generate your course certificate.' : 'You need at least '+passMark+'% to pass.'}}</p>
+                  @if (quizScore>=passMark) { <button class="button primary" (click)="downloadCertificate()">↓ Generate certificate</button> }
+                  @else { <button class="button outline" (click)="startQuiz()">Retake test</button> }
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+    } @else {
+      <section class="module-intro"><div><div class="eyebrow">{{current.group}}</div><p>{{current.description}}</p></div><span class="module-count">{{currentRows.length}} records</span></section>
+      <section class="panel data-panel">
+        <div class="toolbar">
+          <div class="search-box"><span>⌕</span><input [(ngModel)]="searchTerm" placeholder="Search records..." aria-label="Search records"></div>
+          <div class="toolbar-actions"><button class="button outline" (click)="exportCsv()">⇩ Export CSV</button><button class="button primary" (click)="openCreate()">＋ Add {{activeModule === 'Course Management' ? 'Course' : 'Record'}}</button></div>
+        </div>
+
+        @if (showForm) {
+          <div class="form-card">
+            <div class="form-title"><div><h3>{{editingId === null ? 'Create new record' : 'Edit record'}}</h3><p>Complete the details below and save your changes.</p></div><button class="icon-button" (click)="cancelForm()">×</button></div>
+            <div class="form-grid">
+              @for (field of current.fields; track field.key) {
+                <label class="field" [class.full-width]="field.type === 'textarea'">
+                  <span>{{field.label}} @if (field.required) { <b>*</b> }</span>
+                  @if (field.type === 'textarea') {
+                    <textarea [(ngModel)]="formData[field.key]" [placeholder]="field.placeholder || 'Enter ' + field.label.toLowerCase()" rows="3"></textarea>
+                  } @else if (field.type === 'select') {
+                    <select [(ngModel)]="formData[field.key]"><option value="">Select {{field.label}}</option>@for (option of field.options || []; track option) { <option [value]="option">{{option}}</option> }</select>
+                  } @else {
+                    <input [type]="field.type || 'text'" [(ngModel)]="formData[field.key]" [required]="!!field.required" [placeholder]="field.placeholder || 'Enter ' + field.label.toLowerCase()">
+                  }
+                </label>
+              }
+            </div>
+            <div class="form-footer"><span class="required-note">* Required fields</span><div><button class="button outline" (click)="cancelForm()">Cancel</button><button class="button primary" (click)="saveRecord()">Save record</button></div></div>
+          </div>
+        }
+
+        <div class="table-wrap">
+          @if (currentRows.length > 0) {
+            <table><thead><tr><th class="id-col">ID</th>@for (field of current.fields; track field.key) { <th>{{field.label}}</th> }<th class="actions-col">Actions</th></tr></thead>
+              <tbody>@for (row of currentRows; track row.id) {
+                <tr><td class="id-cell">#{{row.id}}</td>@for (field of current.fields; track field.key) {
+                  <td><span [class.status-pill]="field.key.toLowerCase().includes('status') || field.key === 'result' || field.key === 'attendance'">{{valueFor(row,field)}}</span></td>
+                }<td><div class="row-actions"><button title="Edit" (click)="openEdit(row)">✎</button><button title="Delete" class="delete-action" (click)="deleteRecord(row)">⌫</button></div></td></tr>
+              }</tbody>
+            </table>
+          } @else {
+            <div class="empty-state"><div class="empty-icon">▤</div><h3>No records found</h3><p>There are no records here yet. Add your first record to get started.</p><button class="button primary" (click)="openCreate()">＋ Add first record</button></div>
+          }
+        </div>
+        <div class="table-footer"><span>Showing {{currentRows.length}} {{currentRows.length === 1 ? 'record' : 'records'}}</span><span>Search filters this module's records</span></div>
+      </section>
+    }
+    <footer class="footer"><span>© 2026 SkillSphere Nexus</span><span>Enterprise Learning · Certification · Career Development</span></footer>
+  </main>
+</div>

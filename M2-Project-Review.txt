@@ -1,0 +1,3244 @@
+SKILLSPHERE NEXUS - PROJECT REVIEW
+
+===== PROJECT FILES =====
+\M2-Project-Review.txt
+\README-INTEGRATED.md
+\.idea\.gitignore
+\.idea\compiler.xml
+\.idea\encodings.xml
+\.idea\jarRepositories.xml
+\.idea\misc.xml
+\.idea\modules.xml
+\.idea\SkillSphere-Nexus-M1-integrated.iml
+\.idea\workspace.xml
+\backend\.gitattributes
+\backend\.gitignore
+\backend\HELP.md
+\backend\mvnw
+\backend\mvnw.cmd
+\backend\pom.xml
+\backend\pom.xml.backup
+\backend\.mvn\wrapper\maven-wrapper.properties
+\backend\backup\SkillSphereBackendApplication.java.backup
+\backend\data\skillsphere_m1.lock.db
+\backend\data\skillsphere_m1.mv.db
+\backend\src\main\java\com\skillsphere\ApiController.java
+\backend\src\main\java\com\skillsphere\Entities.java
+\backend\src\main\java\com\skillsphere\JacksonConfig.java
+\backend\src\main\java\com\skillsphere\Repositories.java
+\backend\src\main\java\com\skillsphere\SkillSphereApplication.java
+\backend\src\main\resources\application-postgres.properties
+\backend\src\main\resources\application.properties
+\backend\src\main\resources\application.properties.postgres-backup
+\backend\src\test\java\com\skillsphere\SkillSphereBackendApplicationTests.java
+\frontend\.editorconfig
+\frontend\.gitignore
+\frontend\angular.json
+\frontend\package-lock.json
+\frontend\package.json
+\frontend\README.md
+\frontend\tsconfig.app.json
+\frontend\tsconfig.json
+\frontend\tsconfig.spec.json
+\frontend\.vscode\extensions.json
+\frontend\.vscode\launch.json
+\frontend\.vscode\tasks.json
+\frontend\public\favicon.ico
+\frontend\src\index.html
+\frontend\src\main.ts
+\frontend\src\styles.css
+\frontend\src\app\app.config.ts
+\frontend\src\app\app.css
+\frontend\src\app\app.html
+\frontend\src\app\app.routes.ts
+\frontend\src\app\app.spec.ts
+\frontend\src\app\app.ts
+\M1-backup-before-M2-20261103-065708\backend-skillsphere\ApiController.java
+\M1-backup-before-M2-20261103-065708\backend-skillsphere\Entities.java
+\M1-backup-before-M2-20261103-065708\backend-skillsphere\JacksonConfig.java
+\M1-backup-before-M2-20261103-065708\backend-skillsphere\Repositories.java
+\M1-backup-before-M2-20261103-065708\backend-skillsphere\SkillSphereApplication.java
+\M1-backup-before-M2-20261103-065708\frontend-app\app.config.ts
+\M1-backup-before-M2-20261103-065708\frontend-app\app.css
+\M1-backup-before-M2-20261103-065708\frontend-app\app.html
+\M1-backup-before-M2-20261103-065708\frontend-app\app.routes.ts
+\M1-backup-before-M2-20261103-065708\frontend-app\app.spec.ts
+\M1-backup-before-M2-20261103-065708\frontend-app\app.ts
+
+
+===== FILE: \backend\src\main\java\com\skillsphere\ApiController.java =====
+
+package com.skillsphere;
+
+import org.springframework.http.*;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.validation.Valid;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.time.LocalDate;
+import java.util.*;
+
+@RestController
+@RequestMapping("/api")
+@CrossOrigin(origins = {
+        "http://localhost:4200",
+        "http://localhost:4201",
+        "http://localhost:57780"
+})
+public class ApiController {
+
+    private final EmployeeRepository employees;
+    private final SkillRepository skills;
+    private final EmployeeSkillRepository employeeSkills;
+    private final AssessmentRepository assessments;
+    private final CertificationRepository certifications;
+    private final ModuleRecordRepository moduleRecords;
+    private final CourseRepository courses;
+    private final ObjectMapper objectMapper;
+
+    public ApiController(
+            EmployeeRepository e,
+            SkillRepository s,
+            EmployeeSkillRepository es,
+            AssessmentRepository a,
+            CertificationRepository c,
+            ModuleRecordRepository mr,
+            CourseRepository courseRepository,
+            ObjectMapper mapper) {
+
+        employees = e;
+        skills = s;
+        employeeSkills = es;
+        assessments = a;
+        certifications = c;
+        moduleRecords = mr;
+        courses = courseRepository;
+        objectMapper = mapper;
+    }
+
+    // HEALTH CHECK
+    @GetMapping("/health")
+    public Map<String, String> health() {
+        return Map.of(
+                "status", "UP",
+                "app", "SkillSphere Nexus M1"
+        );
+    }
+
+    // EMPLOYEE APIs
+    @GetMapping("/employees")
+    public List<Employee> allEmployees() {
+        return employees.findAll();
+    }
+
+    @GetMapping("/employees/{id}")
+    public Employee employee(@PathVariable Long id) {
+        return employees.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Employee not found"
+                ));
+    }
+
+    @PostMapping("/employees")
+    public Employee createEmployee(@Valid @RequestBody Employee e) {
+        e.id = null;
+        return employees.save(e);
+    }
+
+    @PutMapping("/employees/{id}")
+    public Employee updateEmployee(
+            @PathVariable Long id,
+            @Valid @RequestBody Employee e) {
+
+        if (!employees.existsById(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Employee not found"
+            );
+        }
+
+        e.id = id;
+        return employees.save(e);
+    }
+
+    @DeleteMapping("/employees/{id}")
+    public void deleteEmployee(@PathVariable Long id) {
+        employees.deleteById(id);
+    }
+
+    // SKILL APIs
+    @GetMapping("/skills")
+    public List<Skill> allSkills() {
+        return skills.findAll();
+    }
+
+    @PostMapping("/skills")
+    public Skill createSkill(@Valid @RequestBody Skill s) {
+        s.id = null;
+        return skills.save(s);
+    }
+
+    @DeleteMapping("/skills/{id}")
+    public void deleteSkill(@PathVariable Long id) {
+        skills.deleteById(id);
+    }
+
+    // EMPLOYEE SKILL APIs
+    @GetMapping("/employee-skills/employee/{employeeId}")
+    public List<EmployeeSkill> skillsForEmployee(
+            @PathVariable Long employeeId) {
+
+        return employeeSkills.findByEmployeeId(employeeId);
+    }
+
+    @PostMapping("/employee-skills/{employeeId}/{skillId}")
+    public EmployeeSkill addSkill(
+            @PathVariable Long employeeId,
+            @PathVariable Long skillId,
+            @RequestParam(defaultValue = "1") Integer rating,
+            @RequestParam(defaultValue = "Beginner") String proficiencyLevel) {
+
+        Employee e = employees.findById(employeeId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Employee not found"
+                ));
+
+        Skill s = skills.findById(skillId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Skill not found"
+                ));
+
+        EmployeeSkill es = new EmployeeSkill();
+        es.employee = e;
+        es.skill = s;
+        es.rating = rating;
+        es.proficiencyLevel = proficiencyLevel;
+
+        return employeeSkills.save(es);
+    }
+
+    // ASSESSMENT APIs
+    @GetMapping("/assessments")
+    public List<Assessment> allAssessments() {
+        return assessments.findAll();
+    }
+
+    @PostMapping("/assessments")
+    @Transactional
+    public Assessment createAssessment(
+            @RequestBody Map<String, Object> body) {
+
+        if (body == null || body.get("employeeId") == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Employee ID is required"
+            );
+        }
+
+        if (body.get("score") == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Assessment score is required"
+            );
+        }
+
+        Long employeeId = Long.valueOf(
+                body.get("employeeId").toString()
+        );
+
+        Long skillId = body.get("skillId") == null
+                ? null
+                : Long.valueOf(body.get("skillId").toString());
+
+        Integer score = Integer.valueOf(
+                body.get("score").toString()
+        );
+
+        if (score < 0 || score > 100) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Score must be between 0 and 100"
+            );
+        }
+
+        Assessment a = new Assessment();
+
+        a.employee = employees.findById(employeeId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Employee not found"
+                ));
+
+        if (skillId != null) {
+            a.skill = skills.findById(skillId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Skill not found"
+                    ));
+        }
+
+        a.score = score;
+        a.assessor = Objects.toString(
+                body.getOrDefault("assessor", "HR")
+        );
+
+        a.passed = score >= 70;
+
+        Assessment saved = assessments.save(a);
+
+        // Automatically create a certificate when score is 70 or above
+        if (Boolean.TRUE.equals(saved.passed)) {
+
+            Certification certificate = new Certification();
+
+            certificate.employee = saved.employee;
+
+            certificate.certificationName =
+                    (saved.skill == null
+                            ? "SkillSphere Competency"
+                            : saved.skill.name)
+                            + " Assessment Certificate";
+
+            certificate.issuer = "SkillSphere Nexus";
+            certificate.issueDate = LocalDate.now();
+            certificate.status = "ACTIVE";
+            certificate.score = saved.score;
+            certificate.assessmentId = saved.id;
+
+            certificate.certificateNumber =
+                    "SSN-" + UUID.randomUUID()
+                            .toString()
+                            .substring(0, 8)
+                            .toUpperCase(Locale.ROOT);
+
+            certifications.save(certificate);
+        }
+
+        return saved;
+    }
+
+    // CERTIFICATION APIs
+    @GetMapping("/certifications")
+    public List<Certification> allCertifications() {
+        return certifications.findAll();
+    }
+
+    @PostMapping("/certifications")
+    public Certification createCertification(
+            @RequestBody Map<String, Object> body) {
+
+        if (body == null || body.get("employeeId") == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Employee ID is required"
+            );
+        }
+
+        if (body.get("certificationName") == null ||
+                body.get("certificationName").toString().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Certification name is required"
+            );
+        }
+
+        Long employeeId = Long.valueOf(
+                body.get("employeeId").toString()
+        );
+
+        Certification c = new Certification();
+
+        c.employee = employees.findById(employeeId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Employee not found"
+                ));
+
+        c.certificationName =
+                body.get("certificationName").toString();
+
+        c.issuer = Objects.toString(
+                body.getOrDefault("issuer", "")
+        );
+
+        if (body.get("issueDate") != null) {
+            c.issueDate = LocalDate.parse(
+                    body.get("issueDate").toString()
+            );
+        }
+
+        if (body.get("expiryDate") != null) {
+            c.expiryDate = LocalDate.parse(
+                    body.get("expiryDate").toString()
+            );
+        }
+
+        c.status = (
+                c.expiryDate != null &&
+                        c.expiryDate.isBefore(LocalDate.now())
+        ) ? "EXPIRED" : "ACTIVE";
+
+        c.certificateNumber =
+                "SSN-" + UUID.randomUUID()
+                        .toString()
+                        .substring(0, 8)
+                        .toUpperCase(Locale.ROOT);
+
+        return certifications.save(c);
+    }
+
+    // COURSE MANAGEMENT APIs - MILESTONE 2
+
+    @GetMapping("/courses")
+    public List<Course> allCourses() {
+        return courses.findAll();
+    }
+
+    @PostMapping("/courses")
+    public Course createCourse(@Valid @RequestBody Course course) {
+        course.id = null;
+        course.createdAt = java.time.LocalDateTime.now();
+        course.active = course.active == null ? "ACTIVE" : course.active;
+        return courses.save(course);
+    }
+
+    @PutMapping("/courses/{id}")
+    public Course updateCourse(
+            @PathVariable Long id,
+            @Valid @RequestBody Course updatedCourse) {
+
+        Course existing = courses.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Course not found"
+                ));
+
+        updatedCourse.id = id;
+        updatedCourse.createdAt = existing.createdAt;
+        return courses.save(updatedCourse);
+    }
+
+    @DeleteMapping("/courses/{id}")
+    public ResponseEntity<Void> deleteCourse(@PathVariable Long id) {
+        if (!courses.existsById(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Course not found"
+            );
+        }
+
+        courses.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+    // MODULE RECORD APIs
+    @GetMapping("/module-records/{moduleKey}")
+    public List<ModuleRecord> moduleRecords(
+            @PathVariable String moduleKey) {
+
+        return moduleRecords.findByModuleKeyOrderByCreatedAtDesc(
+                moduleKey
+        );
+    }
+
+    @PostMapping("/module-records/{moduleKey}")
+    public ModuleRecord createModuleRecord(
+            @PathVariable String moduleKey,
+            @RequestBody Map<String, Object> body) {
+
+        if (body == null || body.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "At least one field is required"
+            );
+        }
+
+        ModuleRecord record = new ModuleRecord();
+        record.moduleKey = moduleKey;
+
+        Object title = body.get("courseTitle");
+
+        if (title == null) title = body.get("jobTitle");
+        if (title == null) title = body.get("initiativeName");
+        if (title == null) title = body.get("frameworkName");
+        if (title == null) title = body.get("reportName");
+        if (title == null) title = body.get("careerGoal");
+        if (title == null) title = body.get("employeeName");
+        if (title == null) title = body.get("targetSkill");
+        if (title == null) title = body.get("competency");
+        if (title == null) title = body.get("strengths");
+        if (title == null) title = body.get("title");
+
+        record.title = String.valueOf(
+                title == null
+                        ? moduleKey.replace('-', ' ')
+                        : title
+        );
+
+        try {
+            record.details = objectMapper
+                    .writerWithDefaultPrettyPrinter()
+                    .writeValueAsString(body);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Could not save submitted fields"
+            );
+        }
+
+        return moduleRecords.save(record);
+    }
+
+    @DeleteMapping("/module-records/{moduleKey}/{id}")
+    public ResponseEntity<Void> deleteModuleRecord(
+            @PathVariable String moduleKey,
+            @PathVariable Long id) {
+
+        ModuleRecord record = moduleRecords.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Record not found"
+                ));
+
+        if (!record.moduleKey.equals(moduleKey)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Record not found in this module"
+            );
+        }
+
+        moduleRecords.delete(record);
+
+        return ResponseEntity.noContent().build();
+    }
+}
+
+
+
+
+===== FILE: \backend\src\main\java\com\skillsphere\Entities.java =====
+package com.skillsphere;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "employees")
+class Employee {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+    @NotBlank public String name;
+    @Email @NotBlank @Column(unique = true) public String email;
+    @NotBlank public String department;
+    public String jobRole;
+    public String primarySkill;
+    @Min(0) public Integer experienceYears;
+    protected Employee() {}
+}
+
+@Entity
+@Table(name = "skills")
+class Skill {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+    @NotBlank @Column(unique = true) public String name;
+    @NotBlank public String category;
+    public String description;
+    protected Skill() {}
+}
+
+@Entity
+@Table(name = "employee_skills", uniqueConstraints = @UniqueConstraint(columnNames = {"employee_id", "skill_id"}))
+class EmployeeSkill {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+    @ManyToOne(optional = false) @JoinColumn(name = "employee_id")
+    public Employee employee;
+    @ManyToOne(optional = false) @JoinColumn(name = "skill_id")
+    public Skill skill;
+    @Min(1) @Max(10) public Integer rating;
+    public String proficiencyLevel;
+    protected EmployeeSkill() {}
+}
+
+@Entity
+@Table(name = "assessments")
+class Assessment {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+
+    @NotNull
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "employee_id", nullable = false)
+    public Employee employee;
+
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "skill_id", nullable = true)
+    public Skill skill;
+
+    @NotNull
+    @Min(0)
+    @Max(100)
+    @Column(nullable = false)
+    public Integer score;
+
+    public String assessor;
+
+    @NotNull
+    public LocalDate assessedOn = LocalDate.now();
+
+    @NotNull
+    public Boolean passed = false;
+
+    protected Assessment() {}
+}
+
+@Entity
+@Table(name = "certifications")
+class Certification {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+    @ManyToOne(optional = false) @JoinColumn(name = "employee_id")
+    public Employee employee;
+    @NotBlank public String certificationName;
+    public String issuer;
+    public LocalDate issueDate;
+    public LocalDate expiryDate;
+    public String status = "ACTIVE";
+    @Column(unique = true) public String certificateNumber;
+    public Integer score;
+    public Long assessmentId;
+    protected Certification() {}
+}
+
+
+@Entity
+@Table(name = "module_records")
+class ModuleRecord {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+    @Column(nullable = false, length = 100) public String moduleKey;
+    @Column(nullable = false, length = 250) public String title;
+    @Column(columnDefinition = "text") public String details;
+    public java.time.LocalDateTime createdAt = java.time.LocalDateTime.now();
+    protected ModuleRecord() {}
+}
+
+@Entity
+@Table(name = "courses")
+class Course {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "course_id")
+    public Long id;
+
+    @NotBlank
+    @Column(name = "course_title", nullable = false, length = 200)
+    public String title;
+
+    @Column(columnDefinition = "text")
+    public String description;
+
+    @NotBlank
+    @Column(nullable = false, length = 100)
+    public String category;
+
+    @NotNull
+    @Min(1)
+    @Column(name = "duration_hours")
+    public Integer durationHours;
+
+    @NotBlank
+    @Column(name = "difficulty_level")
+    public String level;
+
+    public String instructor;
+
+    @Column(name = "course_status")
+    public String active = "ACTIVE";
+
+    @Column(name = "created_at")
+    public java.time.LocalDateTime createdAt = java.time.LocalDateTime.now();
+
+    protected Course() {}
+}
+
+
+
+===== FILE: \backend\src\main\java\com\skillsphere\JacksonConfig.java =====
+package com.skillsphere;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+@Configuration
+public class JacksonConfig {
+    @Bean
+    public ObjectMapper objectMapper() {
+        return new ObjectMapper();
+    }
+}
+
+
+
+===== FILE: \backend\src\main\java\com\skillsphere\Repositories.java =====
+package com.skillsphere;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.*;
+
+interface EmployeeRepository extends JpaRepository<Employee, Long> {}
+interface SkillRepository extends JpaRepository<Skill, Long> {}
+interface EmployeeSkillRepository extends JpaRepository<EmployeeSkill, Long> {
+    List<EmployeeSkill> findByEmployeeId(Long employeeId);
+}
+interface AssessmentRepository extends JpaRepository<Assessment, Long> {}
+interface CertificationRepository extends JpaRepository<Certification, Long> {
+    List<Certification> findByEmployeeId(Long employeeId);
+}
+
+interface ModuleRecordRepository extends JpaRepository<ModuleRecord, Long> { java.util.List<ModuleRecord> findByModuleKeyOrderByCreatedAtDesc(String moduleKey); }
+
+interface CourseRepository extends JpaRepository<Course, Long> {}
+
+
+
+===== FILE: \backend\src\main\java\com\skillsphere\SkillSphereApplication.java =====
+package com.skillsphere;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class SkillSphereApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(SkillSphereApplication.class, args);
+    }
+}
+
+
+
+===== FILE: \backend\src\main\resources\application-postgres.properties =====
+spring.application.name=skillsphere-nexus
+server.port=8080
+# Activate with --spring.profiles.active=postgres after setting DB_USERNAME and DB_PASSWORD.
+spring.datasource.url=${DB_URL:jdbc:postgresql://localhost:5432/skillsphere_db}
+spring.datasource.username=${DB_USERNAME:postgres}
+spring.datasource.password=${DB_PASSWORD}
+spring.datasource.driver-class-name=org.postgresql.Driver
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+spring.jpa.open-in-view=false
+
+
+
+===== FILE: \backend\src\main\resources\application.properties =====
+
+spring.application.name=skillsphere-nexus
+server.port=8080
+
+# PostgreSQL Database Connection
+spring.datasource.url=jdbc:postgresql://localhost:5432/skillsphere_db
+spring.datasource.username=postgres
+spring.datasource.password=[HIDDEN]
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# JPA Configuration
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.open-in-view=false
+
+
+
+===== FILE: \frontend\src\app\app.config.ts =====
+import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { provideRouter } from '@angular/router';
+
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideZoneChangeDetection({ eventCoalescing: true }),
+    provideRouter(routes)
+  ]
+};
+
+
+
+===== FILE: \frontend\src\app\app.css =====
+
+:host {
+  display: block;
+  min-height: 100vh;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #202b43;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background: #f6f7fb;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: 0 0 250px;
+  flex-direction: column;
+  width: 250px;
+  height: 100vh;
+  padding: 26px 16px 20px;
+  background: #fff;
+  border-right: 1px solid #e8ebf3;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px 32px;
+}
+
+.brand-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  background: #5965dc;
+  color: #fff;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.brand strong,
+.sidebar-bottom strong {
+  display: block;
+  font-size: 15px;
+}
+
+.brand small,
+.sidebar-bottom small {
+  display: block;
+  margin-top: 5px;
+  color: #8991a5;
+  font-size: 10px;
+  letter-spacing: .8px;
+}
+
+.workspace-label {
+  padding: 0 12px 12px;
+  color: #9299ab;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sidebar-bottom {
+  flex-shrink: 0;
+
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #667087;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  background: #eef0ff;
+  color: #4f5bd0;
+}
+
+.nav-item.active {
+  font-weight: 700;
+}
+
+.nav-icon {
+  display: inline-grid;
+  width: 22px;
+  place-items: center;
+  font-size: 17px;
+}
+
+.sidebar-bottom {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: auto;
+  padding: 18px 6px 0;
+  border-top: 1px solid #edf0f5;
+}
+
+.admin-avatar,
+.user-avatar {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9eaff;
+  color: #505bd0;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 34px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.breadcrumb {
+  margin-bottom: 8px;
+  color: #8a92a5;
+  font-size: 12px;
+}
+
+.breadcrumb span {
+  padding: 0 6px;
+}
+
+h1 {
+  margin: 0;
+  color: #202b43;
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -.8px;
+}
+
+h2 {
+  margin: 0;
+  color: #202b43;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -.35px;
+}
+
+h3 {
+  color: #28344c;
+}
+
+p {
+  line-height: 1.7;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #758096;
+  font-size: 12px;
+}
+
+.online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a36a;
+}
+
+.secondary-button,
+.primary-button,
+.hero-button,
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: 1px solid #e0e5f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #45516b;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  background: #f5f6ff;
+}
+
+.primary-button,
+.hero-button {
+  border-color: #5965dc;
+  background: #5965dc;
+  color: #fff;
+}
+
+.primary-button:hover,
+.hero-button:hover {
+  background: #4652c7;
+}
+
+.danger-button {
+  border-color: #f5d6dc;
+  background: #fff4f5;
+  color: #c24152;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.alert,
+.form-message {
+  margin-bottom: 18px;
+  padding: 13px 16px;
+  border: 1px solid #f0cbd0;
+  border-radius: 10px;
+  background: #fff2f3;
+  color: #a52d3b;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  min-height: 265px;
+  overflow: hidden;
+  padding: 35px 40px;
+  border-radius: 18px;
+  background: linear-gradient(115deg, #222b59, #4c52a5 65%, #7564ca);
+  color: #fff;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 580px;
+}
+
+.hero-label,
+.overline {
+  display: block;
+  margin-bottom: 13px;
+  color: #a9b5ff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.hero h2 {
+  color: #fff;
+  font-size: clamp(28px, 3vw, 39px);
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+
+.hero p {
+  max-width: 470px;
+  margin: 15px 0 22px;
+  color: #e0e4ff;
+  font-size: 13px;
+}
+
+.hero-button {
+  padding: 12px 17px;
+  border: 0;
+  background: #fff;
+  color: #454fbd;
+}
+
+.hero-button:hover {
+  background: #f0f1ff;
+}
+
+.hero-art {
+  position: relative;
+  flex: 0 0 210px;
+  height: 190px;
+}
+
+.orbit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 170px;
+  height: 170px;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.orbit-two {
+  width: 125px;
+  height: 125px;
+  border-style: dashed;
+}
+
+.hero-star {
+  position: absolute;
+  top: 20px;
+  right: 28px;
+  color: #ffe5a3;
+  font-size: 43px;
+}
+
+.hero-mini {
+  position: absolute;
+  top: 60px;
+  left: 18px;
+  padding: 19px 23px;
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 14px;
+  background: rgba(255,255,255,.14);
+  color: #e6e8ff;
+  font-size: 11px;
+  letter-spacing: 2px;
+  backdrop-filter: blur(8px);
+}
+
+.hero-mini strong {
+  display: inline-block;
+  margin-top: 6px;
+  color: #fff;
+  font-size: 18px;
+}
+
+.section-title,
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.section-title {
+  margin: 30px 0 17px;
+}
+
+.section-title p,
+.panel-heading p {
+  margin: 6px 0 0;
+}
+
+.muted,
+.section-title p {
+  color: #8790a4;
+  font-size: 12px;
+}
+
+.period-pill,
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #eaf8f0;
+  color: #167346;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .6px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.stat-card,
+.panel {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #e7eaf2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(30,41,59,.035);
+}
+
+.stat-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #788298;
+  font-size: 12px;
+}
+
+.stat-icon {
+  display: grid;
+  flex: 0 0 35px;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 17px;
+}
+
+.purple {
+  background: #efedff;
+  color: #6d5cdb;
+}
+
+.blue {
+  background: #e8f2ff;
+  color: #3881d9;
+}
+
+.orange {
+  background: #fff0df;
+  color: #d78a34;
+}
+
+.green {
+  background: #e2f8ed;
+  color: #209667;
+}
+
+.stat-value {
+  margin-top: 18px;
+  color: #202b43;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.stat-foot {
+  margin-top: 5px;
+  color: #9aa2b3;
+  font-size: 11px;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.panel-heading {
+  margin-bottom: 17px;
+}
+
+.panel .overline,
+.module-banner .overline {
+  margin-bottom: 9px;
+  color: #838ba1;
+}
+
+.panel > .muted {
+  margin: 0 0 18px;
+}
+
+.directory-panel {
+  margin-top: 20px;
+}
+
+.empty-state {
+  padding: 34px 15px;
+  text-align: center;
+}
+
+.empty-state h3 {
+  margin: 10px 0 6px;
+  font-size: 16px;
+}
+
+.empty-state p {
+  margin: 0;
+  color: #8a93a6;
+  font-size: 12px;
+}
+
+.empty-symbol {
+  color: #5965dc;
+  font-size: 28px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th {
+  padding: 13px 12px;
+  border-bottom: 1px solid #e9edf4;
+  background: #fafbfe;
+  color: #929aae;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  white-space: nowrap;
+}
+
+td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf0f5;
+  color: #58647b;
+  font-size: 12px;
+}
+
+td strong {
+  color: #28344c;
+}
+
+.cell-sub {
+  display: block;
+  margin-top: 4px;
+  color: #929aae;
+}
+
+.module-banner {
+  margin-bottom: 20px;
+  padding: 26px 30px;
+  border: 1px solid #e5e8ff;
+  border-radius: 15px;
+  background: linear-gradient(120deg, #fff, #f0f1ff);
+}
+
+.module-banner h2 {
+  font-size: 26px;
+}
+
+.module-banner p {
+  margin-bottom: 0;
+  color: #7e879c;
+  font-size: 13px;
+}
+
+.form-panel {
+  margin-bottom: 20px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 22px 0;
+}
+
+.form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #4d5870;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.form-grid label > span {
+  display: inline;
+  color: #d94e5c;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid #dfe4ee;
+  border-radius: 9px;
+  background: #fff;
+  color: #28344c;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #5965dc;
+  box-shadow: 0 0 0 3px rgba(89,101,220,.1);
+}
+
+textarea {
+  resize: vertical;
+}
+
+.result-passed {
+  background: #e4f8ec;
+  color: #167346;
+}
+
+.result-failed {
+  background: #fff0e5;
+  color: #a95a1c;
+}
+
+.records-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.saved-records-panel {
+  margin-top: 24px;
+}
+
+.professional-record {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e5e9f2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(30,41,59,.045);
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+
+.professional-record:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(30,41,59,.09);
+}
+
+.record-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.record-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #7b8499;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.professional-record .record-top h3 {
+  margin: 0;
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.record-created {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #758096;
+  font-size: 12px;
+}
+
+.record-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a36a;
+}
+
+.record-divider {
+  height: 1px;
+  margin: 20px 0;
+  background: #edf0f5;
+}
+
+.record-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 20px;
+}
+
+.record-detail {
+  min-width: 0;
+}
+
+.record-field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #788298;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.record-field-value {
+  display: block;
+  color: #28344c;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.record-full-width {
+  grid-column: 1 / -1;
+}
+
+.record-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.record-skill-chip {
+  padding: 7px 11px;
+  border: 1px solid #e0e6ff;
+  border-radius: 8px;
+  background: #f2f5ff;
+  color: #4653bd;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.record-progress {
+  margin-top: 6px;
+}
+
+.progress-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.progress-heading strong {
+  color: #4b56c8;
+  font-size: 13px;
+}
+
+.progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #edf0f7;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg,#5965dc,#8b72ed);
+  transition: width .25s ease;
+}
+
+footer {
+  padding: 25px 0 5px;
+  color: #929aae;
+  font-size: 11px;
+  text-align: center;
+}
+
+footer span {
+  padding: 0 5px;
+}
+
+@media (max-width: 1100px) {
+  .sidebar {
+    flex-basis: 220px;
+    width: 220px;
+  }
+
+  .main {
+    padding: 24px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-art {
+    flex-basis: 150px;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    display: block;
+  }
+
+  .sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 16px;
+  }
+
+  .sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sidebar-bottom {
+    margin-top: 18px;
+  }
+
+  .main {
+    padding: 18px 14px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .topbar-right {
+    flex-wrap: wrap;
+  }
+
+  .hero {
+    padding: 26px 22px;
+  }
+
+  .hero-art {
+    display: none;
+  }
+
+  .dashboard-grid,
+  .records-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-grid,
+  .record-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .record-full-width {
+    grid-column: auto;
+  }
+}
+
+
+
+===== FILE: \frontend\src\app\app.html =====
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">S</div>
+      <div>
+        <strong>SkillSphere</strong>
+        <small>NEXUS PLATFORM</small>
+      </div>
+    </div>
+
+    <div class="workspace-label">WORKSPACE</div>
+
+    <nav>
+      @for (item of modules; track item.name) {
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeModule === item.name"
+        (click)="selectModule(item.name)"
+      >
+        <span class="nav-icon">{{ item.icon }}</span>
+        <span>{{ item.name }}</span>
+      </button>
+      }
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="admin-avatar">AD</div>
+      <div>
+        <strong>Administrator</strong>
+        <small>Learning &amp; Development</small>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div class="breadcrumb">
+          Workspace <span>/</span> {{ activeModule }}
+        </div>
+        <h1>{{ activeModule }}</h1>
+      </div>
+
+      <div class="topbar-right">
+        <span class="online-dot"></span>
+        <span>SkillSphere API</span>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+
+        <div class="user-avatar">AD</div>
+      </div>
+    </header>
+
+    @if (apiError) {
+    <div class="alert" role="alert">{{ apiError }}</div>
+    }
+
+    @if (message) {
+    <div class="form-message global-message" role="status">
+      {{ message }}
+    </div>
+    }
+
+    @if (activeModule === 'Dashboard') {
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="hero-label">ENTERPRISE LEARNING PLATFORM</span>
+
+        <h2>Develop talent.<br />Unlock potential.</h2>
+
+        <p>
+          One unified workspace for employee skills, assessments,
+          certifications and career growth.
+        </p>
+
+        <button
+          class="hero-button"
+          type="button"
+          (click)="selectModule('Employee Management')"
+        >
+          Manage employees <span>→</span>
+        </button>
+      </div>
+
+      <div class="hero-art">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="hero-star">✦</div>
+        <div class="hero-mini">
+          SKILLS<br />
+          <strong>GROWTH</strong>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title">
+      <div>
+        <h2>Platform overview</h2>
+        <p>Live records returned by the backend</p>
+      </div>
+      <span class="period-pill">LIVE DATA</span>
+    </div>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <div class="stat-heading">
+          <span>Total employees</span>
+          <span class="stat-icon purple">♙</span>
+        </div>
+        <div class="stat-value">{{ employees.length }}</div>
+        <div class="stat-foot">Employee profiles</div>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-heading">
+          <span>Skills catalogue</span>
+          <span class="stat-icon blue">✦</span>
+        </div>
+        <div class="stat-value">{{ skills.length }}</div>
+        <div class="stat-foot">Available skills</div>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-heading">
+          <span>Assessments</span>
+          <span class="stat-icon orange">✓</span>
+        </div>
+        <div class="stat-value">{{ assessments.length }}</div>
+        <div class="stat-foot">Assessment attempts</div>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-heading">
+          <span>Certificates</span>
+          <span class="stat-icon green">▤</span>
+        </div>
+        <div class="stat-value">{{ certifications.length }}</div>
+        <div class="stat-foot">Issued certificates</div>
+      </article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <span class="overline">QUICK ACTION</span>
+            <h2>Register employee</h2>
+          </div>
+        </div>
+
+        <p class="muted">
+          Use the Employee Management module to add employee details.
+        </p>
+
+        <button
+          class="primary-button"
+          type="button"
+          (click)="selectModule('Employee Management')"
+        >
+          + Add employee
+        </button>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <span class="overline">ASSESSMENT WORKFLOW</span>
+            <h2>Issue certificates automatically</h2>
+          </div>
+        </div>
+
+        <p class="muted">
+          Save an assessment score. A certificate is created when the
+          score is 70/100 or above.
+        </p>
+
+        <button
+          class="primary-button"
+          type="button"
+          (click)="selectModule('Assessments')"
+        >
+          Record assessment
+        </button>
+      </article>
+    </section>
+
+    <section class="panel directory-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="overline">PEOPLE DIRECTORY</span>
+          <h2>Employees</h2>
+        </div>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="selectModule('Employee Management')"
+        >
+          Open directory →
+        </button>
+      </div>
+
+      @if (employees.length === 0) {
+      <div class="empty-state">
+        <div class="empty-symbol">♙</div>
+        <h3>No employee records yet</h3>
+        <p>Register an employee to begin.</p>
+      </div>
+      } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>EMPLOYEE</th>
+            <th>DEPARTMENT</th>
+            <th>ROLE</th>
+            <th>PRIMARY SKILL</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (e of employees; track e.id) {
+          <tr>
+            <td>{{ e.id }}</td>
+            <td>
+              <strong>{{ e.name }}</strong>
+              <small class="cell-sub">{{ e.email }}</small>
+            </td>
+            <td>{{ e.department }}</td>
+            <td>{{ e.jobRole || '—' }}</td>
+            <td>{{ e.primarySkill || '—' }}</td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+      }
+    </section>
+    } @else {
+    <section class="module-banner">
+      <span class="overline">SKILLSPHERE NEXUS MODULE</span>
+      <h2>{{ activeModule }}</h2>
+      <p>{{ activeDef.description }}</p>
+    </section>
+
+    @if (activeModule === 'Certifications') {
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Issued certificates</h2>
+          <p class="muted">
+            Generated automatically for assessments scoring 70 or higher.
+          </p>
+        </div>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      @if (certifications.length === 0) {
+      <div class="empty-state">
+        <h3>No certificates yet</h3>
+        <p>Record a passing assessment to issue the first certificate.</p>
+      </div>
+      } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>CERTIFICATE NO.</th>
+            <th>EMPLOYEE</th>
+            <th>CERTIFICATION</th>
+            <th>SCORE</th>
+            <th>ISSUED</th>
+            <th>STATUS</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (c of certifications; track c.id) {
+          <tr>
+            <td>{{ c.certificateNumber || ('CERT-' + c.id) }}</td>
+            <td>
+              {{ c.employee?.name || ('Employee #' + c.employee?.id) }}
+            </td>
+            <td>{{ c.certificationName }}</td>
+            <td>{{ c.score ?? '—' }}/100</td>
+            <td>{{ c.issueDate || '—' }}</td>
+            <td>
+              <span class="skill-chip">{{ c.status }}</span>
+            </td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+      }
+    </section>
+    } @else {
+    <section class="panel form-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="overline">DATA ENTRY</span>
+          <h2>{{ activeModule }} form</h2>
+        </div>
+      </div>
+
+      @if (activeModule === 'Assessments') {
+      <p class="muted">
+        Use an existing Employee ID. Optional Skill ID must exist in
+        the skills catalogue. Passing score: 70/100.
+      </p>
+      }
+
+      @if (activeModule === 'Employee Management') {
+      <p class="muted">
+        Employee details are saved through Spring Boot.
+      </p>
+      }
+
+      @if (activeModule === 'Skill Management') {
+      <p class="muted">
+        Create a skill before linking it to employee assessments.
+      </p>
+      }
+
+      <form #moduleForm (submit)="submitForm($event, moduleForm)">
+        <div class="form-grid">
+          @for (field of activeDef.fields; track field.name) {
+          <label>
+            {{ field.label }}
+
+            @if (field.required) {
+            <span>*</span>
+            }
+
+            @if (field.type === 'textarea') {
+            <textarea
+              [name]="field.name"
+              [required]="field.required || false"
+              [placeholder]="field.placeholder || ''"
+              rows="3"
+            ></textarea>
+            } @else {
+            <input
+              [name]="field.name"
+              [type]="field.type || 'text'"
+              [required]="field.required || false"
+              [placeholder]="field.placeholder || ''"
+              [min]="field.type === 'number' ? 0 : null"
+              [max]="field.name === 'score' || field.name === 'progress' ? 100 : null"
+              [step]="field.type === 'number' ? 1 : null"
+            />
+            }
+          </label>
+          }
+        </div>
+
+        <button
+          class="primary-button"
+          type="submit"
+          [disabled]="loading"
+        >
+          {{ loading ? 'Saving…' : 'Save ' + activeModule }}
+        </button>
+      </form>
+    </section>
+
+    @if (activeModule === 'Employee Management') {
+    <section class="panel">
+      <div class="panel-heading">
+        <h2>Employee directory</h2>
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>NAME</th>
+            <th>EMAIL</th>
+            <th>DEPARTMENT</th>
+            <th>ROLE</th>
+            <th>ACTION</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (e of employees; track e.id) {
+          <tr>
+            <td>{{ e.id }}</td>
+            <td>{{ e.name }}</td>
+            <td>{{ e.email }}</td>
+            <td>{{ e.department }}</td>
+            <td>{{ e.jobRole || '—' }}</td>
+            <td>
+              <button
+                class="danger-button"
+                type="button"
+                (click)="deleteEmployee(e.id)"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    } @else if (activeModule === 'Skill Management') {
+    <section class="panel">
+      <div class="panel-heading">
+        <h2>Skills catalogue</h2>
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>SKILL</th>
+            <th>CATEGORY</th>
+            <th>DESCRIPTION</th>
+            <th>ACTION</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (s of skills; track s.id) {
+          <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.name }}</td>
+            <td>{{ s.category }}</td>
+            <td>{{ s.description || '—' }}</td>
+            <td>
+              <button
+                class="danger-button"
+                type="button"
+                (click)="deleteSkill(s.id)"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    } @else if (activeModule === 'Assessments') {
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Assessment history</h2>
+          <p class="muted">
+            Review scores and assessment outcomes.
+          </p>
+        </div>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refreshCore()"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      @if (assessments.length === 0) {
+      <div class="empty-state">
+        <h3>No assessments recorded yet</h3>
+        <p>
+          Submit an assessment above. The saved result will appear here.
+        </p>
+      </div>
+      } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>ID</th>
+            <th>EMPLOYEE</th>
+            <th>SKILL</th>
+            <th>SCORE</th>
+            <th>RESULT</th>
+            <th>DATE</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          @for (a of assessments; track a.id) {
+          <tr>
+            <td>{{ a.id }}</td>
+            <td>
+              {{ a.employee?.name || ('Employee #' + a.employee?.id) }}
+            </td>
+            <td>{{ a.skill?.name || 'General' }}</td>
+            <td>
+              <strong>{{ a.score ?? 0 }}/100</strong>
+            </td>
+            <td>
+                          <span
+                            class="skill-chip"
+                            [class.result-passed]="a.passed === true"
+                            [class.result-failed]="a.passed === false"
+                          >
+                            {{ a.passed ? 'PASSED' : 'NOT PASSED' }}
+                          </span>
+            </td>
+            <td>{{ a.assessedOn || '—' }}</td>
+          </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+      }
+    </section>
+    } @else if (isGenericModule) {
+    <section class="panel saved-records-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="overline">RECORD MANAGEMENT</span>
+          <h2>Saved {{ activeModule }} records</h2>
+          <p class="muted">
+            View the saved information below. Records are loaded from
+            the backend and can be refreshed or deleted.
+          </p>
+        </div>
+
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="loadRecords()"
+          [disabled]="loading"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+
+      @if (records.length === 0) {
+      <div class="empty-state">
+        <div class="empty-symbol">▤</div>
+        <h3>No records yet</h3>
+        <p>
+          Complete the {{ activeModule }} form above and save your
+          first record.
+        </p>
+      </div>
+      } @else {
+      <div class="records-grid">
+        @for (r of records; track r.id) {
+        <article class="record-card professional-record">
+          <div class="record-top">
+            <div class="record-heading">
+                        <span class="record-eyebrow">
+                          RECORD #{{ r.id }}
+                        </span>
+              <h3>{{ r.title || activeModule }}</h3>
+            </div>
+
+            <button
+              class="danger-button"
+              type="button"
+              (click)="deleteRecord(r.id)"
+            >
+              Delete
+            </button>
+          </div>
+
+          @if (r.createdAt) {
+          <p class="record-created">
+            <span class="record-status-dot"></span>
+            Created: {{ r.createdAt }}
+          </p>
+          }
+
+          <div class="record-divider"></div>
+
+          <div class="record-details-grid">
+            @for (field of recordEntries(r.details); track field.key) {
+            <div
+              class="record-detail"
+              [class.record-full-width]="field.wide"
+            >
+                          <span class="record-field-label">
+                            {{ field.label }}
+                          </span>
+
+              @if (field.key === 'progress') {
+              <div class="record-progress">
+                <div class="progress-heading">
+                  <span>Completion</span>
+                  <strong>{{ field.value }}%</strong>
+                </div>
+
+                <div class="progress-track">
+                  <div
+                    class="progress-fill"
+                    [style.width.%]="progressValue(field.value)"
+                  ></div>
+                </div>
+              </div>
+              } @else if (field.key === 'requiredSkills') {
+              <div class="record-skills">
+                @for (
+                skill of field.value.split(',');
+                track $index
+                ) {
+                @if (skill.trim()) {
+                <span class="record-skill-chip">
+                                    {{ skill.trim() }}
+                                  </span>
+                }
+                }
+              </div>
+              } @else {
+              <strong class="record-field-value">
+                {{ field.value || '—' }}
+              </strong>
+              }
+            </div>
+            }
+
+            @if (recordEntries(r.details).length === 0) {
+            <div class="record-detail record-full-width">
+              <span class="record-field-label">Details</span>
+              <strong class="record-field-value">
+                No displayable details were found for this record.
+              </strong>
+            </div>
+            }
+          </div>
+        </article>
+        }
+      </div>
+      }
+    </section>
+    }
+    }
+    }
+
+    <footer>
+      SkillSphere Nexus
+      <span>•</span>
+      Enterprise Learning, Certification &amp; Career Development
+    </footer>
+  </main>
+</div>
+
+
+
+===== FILE: \frontend\src\app\app.routes.ts =====
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [];
+
+
+
+===== FILE: \frontend\src\app\app.spec.ts =====
+import { TestBed } from '@angular/core/testing';
+import { App } from './app';
+
+describe('App', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+    }).compileComponents();
+  });
+
+  it('should create the app', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    expect(app).toBeTruthy();
+  });
+
+  it('should render title', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, frontend');
+  });
+});
+
+
+
+===== FILE: \frontend\src\app\app.ts =====
+import { Component, OnInit } from '@angular/core';
+import { jsPDF } from 'jspdf';
+
+interface FieldDef {
+  name: string;
+  label: string;
+  type?: string;
+  required?: boolean;
+  placeholder?: string;
+}
+
+interface ModuleDef {
+  name: string;
+  icon: string;
+  slug: string;
+  fields: FieldDef[];
+  description: string;
+}
+
+interface RecordDisplayField {
+  key: string;
+  label: string;
+  value: string;
+  wide: boolean;
+}
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [],
+  templateUrl: './app.html',
+  styleUrl: './app.css'
+})
+export class App implements OnInit {
+  readonly api: string = 'http://localhost:8080/api';
+
+  activeModule = 'Dashboard';
+
+  employees: any[] = [];
+  skills: any[] = [];
+  assessments: any[] = [];
+  certifications: any[] = [];
+  records: any[] = [];
+
+  message = '';
+  loading = false;
+  apiError = '';
+
+  modules: ModuleDef[] = [
+    {
+      name: 'Dashboard',
+      icon: '◫',
+      slug: 'dashboard',
+      description: 'Live platform overview',
+      fields: []
+    },
+    {
+      name: 'Employee Management',
+      icon: '♙',
+      slug: 'employees',
+      description: 'Create and manage employee profiles.',
+      fields: [
+        { name: 'name', label: 'Full name', required: true, placeholder: 'Enter full name' },
+        { name: 'email', label: 'Email address', type: 'email', required: true, placeholder: 'name@company.com' },
+        { name: 'department', label: 'Department', required: true, placeholder: 'Engineering' },
+        { name: 'jobRole', label: 'Job role', placeholder: 'Software Developer' },
+        { name: 'primarySkill', label: 'Primary skill', placeholder: 'Java' },
+        { name: 'experienceYears', label: 'Experience (years)', type: 'number', placeholder: '0' }
+      ]
+    },
+    {
+      name: 'Skill Management',
+      icon: '✦',
+      slug: 'skills',
+      description: 'Maintain the skill catalogue and proficiency details.',
+      fields: [
+        { name: 'name', label: 'Skill name', required: true, placeholder: 'Java' },
+        { name: 'category', label: 'Category', required: true, placeholder: 'Programming' },
+        { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Describe the skill' }
+      ]
+    },
+    {
+      name: 'Assessments',
+      icon: '✓',
+      slug: 'assessments',
+      description: 'Record an employee assessment score. A certificate is generated automatically for a score of 70 or above.',
+      fields: [
+        { name: 'employeeId', label: 'Employee ID', type: 'number', required: true, placeholder: 'ID from employee directory' },
+        { name: 'skillId', label: 'Skill ID (optional)', type: 'number', placeholder: 'ID from skills catalogue' },
+        { name: 'score', label: 'Score (0–100)', type: 'number', required: true, placeholder: '85' },
+        { name: 'assessor', label: 'Assessor', required: true, placeholder: 'HR / Trainer' }
+      ]
+    },
+    {
+      name: 'Certifications',
+      icon: '▤',
+      slug: 'certifications',
+      description: 'Certificates are automatically recorded when an assessment score is at least 70.',
+      fields: []
+    },
+    {
+      name: 'Career Development',
+      icon: '◎',
+      slug: 'career-development',
+      description: 'Track career goals, target roles and development actions.',
+      fields: [
+        { name: 'employeeName', label: 'Employee name or ID', required: true, placeholder: 'Employee name / ID' },
+        { name: 'careerGoal', label: 'Career goal', required: true, placeholder: 'Become a Senior Developer' },
+        { name: 'targetRole', label: 'Target role', required: true, placeholder: 'Senior Developer' },
+        { name: 'targetDate', label: 'Target date', type: 'date' },
+        { name: 'requiredSkills', label: 'Required skills', type: 'textarea', placeholder: 'Spring Boot, Angular' },
+        { name: 'progress', label: 'Progress (%)', type: 'number', placeholder: '0' },
+        { name: 'managerComments', label: 'Manager comments', type: 'textarea' }
+      ]
+    },
+    {
+      name: 'Training Administration',
+      icon: '▣',
+      slug: 'training-administration',
+      description: 'Create and track training courses and sessions.',
+      fields: [
+        { name: 'courseTitle', label: 'Course title', required: true, placeholder: 'Spring Boot Fundamentals' },
+        { name: 'description', label: 'Description', type: 'textarea' },
+        { name: 'instructor', label: 'Instructor', required: true, placeholder: 'Trainer name' },
+        { name: 'trainingMode', label: 'Training mode', required: true, placeholder: 'Online / Classroom' },
+        { name: 'startDate', label: 'Start date', type: 'date' },
+        { name: 'endDate', label: 'End date', type: 'date' },
+        { name: 'capacity', label: 'Capacity', type: 'number' },
+        { name: 'status', label: 'Status', placeholder: 'Planned' }
+      ]
+    },
+    {
+      name: 'Competency Framework',
+      icon: '◈',
+      slug: 'competency-framework',
+      description: 'Define required competencies and evaluate skill gaps.',
+      fields: [
+        { name: 'frameworkName', label: 'Framework name', required: true, placeholder: 'Java Developer Framework' },
+        { name: 'jobRole', label: 'Job role', required: true, placeholder: 'Java Developer' },
+        { name: 'competency', label: 'Competency', required: true, placeholder: 'Problem solving' },
+        { name: 'requiredLevel', label: 'Required level', required: true, placeholder: 'Advanced' },
+        { name: 'actualLevel', label: 'Actual level', placeholder: 'Intermediate' },
+        { name: 'reviewer', label: 'Reviewer' },
+        { name: 'reviewDate', label: 'Review date', type: 'date' }
+      ]
+    },
+    {
+      name: 'Internal Job Opportunities',
+      icon: '⌕',
+      slug: 'internal-job-opportunities',
+      description: 'Publish internal vacancies and track applications.',
+      fields: [
+        { name: 'jobTitle', label: 'Job title', required: true, placeholder: 'Backend Developer' },
+        { name: 'department', label: 'Department', required: true, placeholder: 'Engineering' },
+        { name: 'location', label: 'Location', placeholder: 'Chennai' },
+        { name: 'description', label: 'Job description', type: 'textarea', required: true },
+        { name: 'requiredSkills', label: 'Required skills', type: 'textarea' },
+        { name: 'experienceRequired', label: 'Experience required', type: 'number' },
+        { name: 'closingDate', label: 'Closing date', type: 'date' },
+        { name: 'status', label: 'Status', placeholder: 'Open' }
+      ]
+    },
+    {
+      name: 'Learning Analytics',
+      icon: '▥',
+      slug: 'learning-analytics',
+      description: 'Save report requests and view the live totals above.',
+      fields: [
+        { name: 'reportName', label: 'Report name', required: true, placeholder: 'Quarterly learning summary' },
+        { name: 'department', label: 'Department filter', placeholder: 'All departments' },
+        { name: 'startDate', label: 'Start date', type: 'date' },
+        { name: 'endDate', label: 'End date', type: 'date' },
+        { name: 'notes', label: 'Notes', type: 'textarea' }
+      ]
+    },
+    {
+      name: 'Workforce Development',
+      icon: '♧',
+      slug: 'workforce-development',
+      description: 'Plan department-level skill development initiatives.',
+      fields: [
+        { name: 'initiativeName', label: 'Initiative name', required: true, placeholder: 'Cloud upskilling' },
+        { name: 'department', label: 'Department', required: true, placeholder: 'Engineering' },
+        { name: 'targetSkill', label: 'Target skill', required: true, placeholder: 'Cloud computing' },
+        { name: 'identifiedGap', label: 'Identified skill gap', type: 'textarea' },
+        { name: 'plannedTraining', label: 'Planned training', placeholder: 'AWS fundamentals' },
+        { name: 'budget', label: 'Budget', type: 'number' },
+        { name: 'startDate', label: 'Start date', type: 'date' },
+        { name: 'endDate', label: 'End date', type: 'date' },
+        { name: 'status', label: 'Status', placeholder: 'Planned' }
+      ]
+    },
+    {
+      name: 'Enterprise Talent Management',
+      icon: '◇',
+      slug: 'enterprise-talent-management',
+      description: 'Track talent strengths, readiness and succession plans.',
+      fields: [
+        { name: 'employeeName', label: 'Employee name or ID', required: true, placeholder: 'Employee name / ID' },
+        { name: 'strengths', label: 'Strengths', type: 'textarea', required: true },
+        { name: 'performanceRating', label: 'Performance rating (1–5)', type: 'number' },
+        { name: 'readiness', label: 'Next-role readiness', placeholder: 'Ready in 6 months' },
+        { name: 'successionRole', label: 'Succession role', placeholder: 'Team Lead' },
+        { name: 'reviewDate', label: 'Review date', type: 'date' },
+        { name: 'managerComments', label: 'Manager comments', type: 'textarea' }
+      ]
+    }
+  ];
+
+  ngOnInit(): void {
+    void this.refreshCore();
+  }
+
+  get activeDef(): ModuleDef {
+    return this.modules.find(m => m.name === this.activeModule) ?? this.modules[0];
+  }
+
+  get isGenericModule(): boolean {
+    return ![
+      'Dashboard',
+      'Employee Management',
+      'Skill Management',
+      'Assessments',
+      'Certifications'
+    ].includes(this.activeModule);
+  }
+
+  async request(path: string, options: RequestInit = {}): Promise<any> {
+    const response = await fetch(this.api + path, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      }
+    });
+
+    if (!response.ok) {
+      const body = await response.text();
+      throw new Error(body || `Request failed (${response.status})`);
+    }
+
+    if (response.status === 204) {
+      return null;
+    }
+
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  async refreshCore(): Promise<void> {
+    try {
+      const results = await Promise.all([
+        this.request('/employees'),
+        this.request('/skills'),
+        this.request('/assessments'),
+        this.request('/certifications')
+      ]);
+
+      [
+        this.employees,
+        this.skills,
+        this.assessments,
+        this.certifications
+      ] = results;
+
+      this.apiError = '';
+    } catch (e) {
+      this.apiError = e instanceof Error
+        ? e.message
+        : 'Backend is unavailable. Start Spring Boot on port 8080.';
+    }
+
+    if (this.isGenericModule) {
+      await this.loadRecords();
+    }
+  }
+
+  async selectModule(name: string): Promise<void> {
+    this.activeModule = name;
+    this.message = '';
+    this.apiError = '';
+
+    if (
+      name === 'Dashboard' ||
+      [
+        'Employee Management',
+        'Skill Management',
+        'Assessments',
+        'Certifications'
+      ].includes(name)
+    ) {
+      await this.refreshCore();
+    }
+
+    if (this.isGenericModule) {
+      await this.loadRecords();
+    }
+  }
+
+  async loadRecords(): Promise<void> {
+    try {
+      this.records = await this.request(
+        '/module-records/' + this.activeDef.slug
+      );
+      this.apiError = '';
+    } catch (e) {
+      this.records = [];
+      this.apiError = e instanceof Error
+        ? e.message
+        : 'Could not load module records.';
+    }
+  }
+
+  async submitForm(event: Event, form: HTMLFormElement): Promise<void> {
+    event.preventDefault();
+
+    if (this.loading) {
+      return;
+    }
+
+    this.message = '';
+    this.loading = true;
+
+    const raw: Record<string, any> = Object.fromEntries(
+      new FormData(form).entries()
+    );
+
+    try {
+      if (this.activeModule === 'Employee Management') {
+        raw['experienceYears'] = Number(raw['experienceYears'] || 0);
+
+        await this.request('/employees', {
+          method: 'POST',
+          body: JSON.stringify(raw)
+        });
+
+        this.message = 'Employee saved to the database.';
+      } else if (this.activeModule === 'Skill Management') {
+        await this.request('/skills', {
+          method: 'POST',
+          body: JSON.stringify(raw)
+        });
+
+        this.message = 'Skill saved to the database.';
+      } else if (this.activeModule === 'Assessments') {
+        raw['employeeId'] = Number(raw['employeeId']);
+        raw['skillId'] = raw['skillId']
+          ? Number(raw['skillId'])
+          : null;
+        raw['score'] = Number(raw['score']);
+
+        if (raw['score'] < 0 || raw['score'] > 100) {
+          throw new Error('Score must be between 0 and 100.');
+        }
+
+        const result = await this.request('/assessments', {
+          method: 'POST',
+          body: JSON.stringify(raw)
+        });
+
+        this.message = result.passed
+          ? 'Assessment saved. Employee passed and a certificate was generated automatically.'
+          : 'Assessment saved. Score is below 70, so no certificate was generated.';
+      } else if (this.isGenericModule) {
+        await this.request(
+          '/module-records/' + this.activeDef.slug,
+          {
+            method: 'POST',
+            body: JSON.stringify(raw)
+          }
+        );
+
+        this.message = 'Record saved successfully.';
+      }
+
+      form.reset();
+
+      await this.refreshCore();
+
+      if (this.isGenericModule) {
+        await this.loadRecords();
+      }
+    } catch (e) {
+      this.message = e instanceof Error
+        ? e.message
+        : 'Save failed. Check the backend and database connection.';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  async deleteRecord(id: number): Promise<void> {
+    if (!confirm('Delete this record?')) {
+      return;
+    }
+
+    try {
+      await this.request(
+        '/module-records/' + this.activeDef.slug + '/' + id,
+        { method: 'DELETE' }
+      );
+
+      this.message = 'Record deleted.';
+      await this.loadRecords();
+    } catch (e) {
+      this.message = e instanceof Error ? e.message : 'Delete failed.';
+    }
+  }
+
+  async deleteEmployee(id: number): Promise<void> {
+    if (!confirm('Delete this employee? Linked records may prevent deletion.')) {
+      return;
+    }
+
+    try {
+      await this.request('/employees/' + id, { method: 'DELETE' });
+      await this.refreshCore();
+      this.message = 'Employee deleted.';
+    } catch (e) {
+      this.message = e instanceof Error ? e.message : 'Delete failed.';
+    }
+  }
+
+  async deleteSkill(id: number): Promise<void> {
+    if (!confirm('Delete this skill? It may be linked to other records.')) {
+      return;
+    }
+
+    try {
+      await this.request('/skills/' + id, { method: 'DELETE' });
+      await this.refreshCore();
+      this.message = 'Skill deleted.';
+    } catch (e) {
+      this.message = e instanceof Error ? e.message : 'Delete failed.';
+    }
+  }
+
+  // Convert saved JSON objects into readable fields for every generic module.
+  recordEntries(details: any): RecordDisplayField[] {
+    let data: any = details;
+
+    if (typeof data === 'string') {
+      try {
+        data = JSON.parse(data);
+      } catch {
+        return data.trim()
+          ? [{
+              key: 'details',
+              label: 'Details',
+              value: data,
+              wide: true
+            }]
+          : [];
+      }
+    }
+
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return [];
+    }
+
+    const ignoredFields = new Set([
+      'id',
+      'moduleKey',
+      'createdAt',
+      'updatedAt'
+    ]);
+
+    const labels: Record<string, string> = {
+      employeeName: 'Employee name',
+      careerGoal: 'Career goal',
+      targetRole: 'Target role',
+      targetDate: 'Target date',
+      requiredSkills: 'Required skills',
+      managerComments: 'Manager comments',
+      courseTitle: 'Course title',
+      trainingMode: 'Training mode',
+      startDate: 'Start date',
+      endDate: 'End date',
+      frameworkName: 'Framework name',
+      jobRole: 'Job role',
+      requiredLevel: 'Required level',
+      actualLevel: 'Actual level',
+      reviewDate: 'Review date',
+      jobTitle: 'Job title',
+      experienceRequired: 'Experience required',
+      closingDate: 'Closing date',
+      reportName: 'Report name',
+      initiativeName: 'Initiative name',
+      targetSkill: 'Target skill',
+      identifiedGap: 'Identified skill gap',
+      plannedTraining: 'Planned training',
+      performanceRating: 'Performance rating',
+      successionRole: 'Succession role',
+      createdBy: 'Created by',
+      department: 'Department',
+      instructor: 'Instructor',
+      capacity: 'Training capacity',
+      description: 'Description',
+      competency: 'Competency',
+      reviewer: 'Reviewer',
+      location: 'Location',
+      strengths: 'Strengths',
+      readiness: 'Readiness',
+      budget: 'Budget',
+      notes: 'Notes',
+      status: 'Status',
+      progress: 'Progress'
+    };
+
+    const dateFields = new Set([
+      'targetDate',
+      'startDate',
+      'endDate',
+      'reviewDate',
+      'closingDate'
+    ]);
+
+    return Object.keys(data)
+      .filter(key =>
+        !ignoredFields.has(key) &&
+        data[key] !== null &&
+        data[key] !== undefined &&
+        String(data[key]).trim() !== ''
+      )
+      .map(key => {
+        const label = labels[key] ||
+          key
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .replace(/^./, letter => letter.toUpperCase());
+
+        let value: string;
+
+        if (typeof data[key] === 'object') {
+          value = JSON.stringify(data[key], null, 2);
+        } else {
+          value = String(data[key]);
+        }
+
+        if (
+          dateFields.has(key) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ) {
+          const [year, month, day] = value.split('-');
+          value = `${day}/${month}/${year}`;
+        }
+
+        const wide =
+          /description|comments|skills|competency|strengths|identifiedGap|notes/i.test(key);
+
+        return {
+          key,
+          label,
+          value,
+          wide
+        };
+      });
+  }
+
+  // Keep progress bars within their valid 0–100 range.
+  progressValue(value: any): number {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+      return 0;
+    }
+
+    return Math.min(100, Math.max(0, number));
+  }
+
+  // Generate and download a PDF certificate for a saved certification.
+  downloadCertificate(c: any): void {
+    const pdf = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: 'a4'
+    });
+
+    const employeeName = c.employee?.name || 'Employee';
+    const certificateNumber = c.certificateNumber || 'CERT-' + c.id;
+
+    // Certificate borders
+    pdf.setDrawColor(35, 75, 130);
+    pdf.setLineWidth(2);
+    pdf.rect(10, 10, 277, 190);
+
+    pdf.setDrawColor(190, 155, 70);
+    pdf.setLineWidth(0.7);
+    pdf.rect(15, 15, 267, 180);
+
+    // Heading
+    pdf.setTextColor(35, 75, 130);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(28);
+    pdf.text('SKILLSPHERE NEXUS', 148.5, 43, { align: 'center' });
+
+    pdf.setFontSize(22);
+    pdf.text('CERTIFICATE OF ACHIEVEMENT', 148.5, 65, {
+      align: 'center'
+    });
+
+    // Recipient and achievement
+    pdf.setTextColor(70, 70, 70);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(15);
+    pdf.text('This certificate is proudly presented to', 148.5, 88, {
+      align: 'center'
+    });
+
+    pdf.setTextColor(25, 45, 80);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(25);
+    pdf.text(employeeName, 148.5, 108, { align: 'center' });
+
+    pdf.setTextColor(70, 70, 70);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(14);
+    pdf.text('For successfully completing the competency assessment', 148.5, 125, {
+      align: 'center'
+    });
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(c.certificationName || 'Skill Certification', 148.5, 140, {
+      align: 'center',
+      maxWidth: 240
+    });
+
+    // Certificate details
+    pdf.setFontSize(12);
+    pdf.setFont('helvetica', 'normal');
+    pdf.text(`Assessment Score: ${c.score ?? '—'}/100`, 148.5, 155, {
+      align: 'center'
+    });
+
+    pdf.text(`Certificate Number: ${certificateNumber}`, 148.5, 165, {
+      align: 'center'
+    });
+
+    pdf.text(`Issue Date: ${c.issueDate || '—'}`, 148.5, 175, {
+      align: 'center'
+    });
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(c.issuer || 'SkillSphere Nexus', 148.5, 185, {
+      align: 'center'
+    });
+
+    // Download the PDF
+    pdf.save(`${certificateNumber}.pdf`);
+  }
+}
+
+
+
+===== FILE: \backend\pom.xml =====
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.0.0</version>
+		<relativePath/> <!-- lookup parent from repository -->
+	</parent>
+	<groupId>com.skillsphere</groupId>
+	<artifactId>backend</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>SkillSphereBackend</name>
+	<description/>
+	<url/>
+	<licenses>
+		<license/>
+	</licenses>
+	<developers>
+		<developer/>
+	</developers>
+	<scm>
+		<connection/>
+		<developerConnection/>
+		<tag/>
+		<url/>
+	</scm>
+	<properties>
+		<java.version>21</java.version>
+	</properties>
+	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+    <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+    </dependency>
+</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>
+
+
+
+
+
+===== FILE: \frontend\package.json =====
+{
+  "name": "frontend",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/common": "^20.3.0",
+    "@angular/compiler": "^20.3.0",
+    "@angular/core": "^20.3.0",
+    "@angular/forms": "^20.3.0",
+    "@angular/platform-browser": "^20.3.0",
+    "@angular/router": "^20.3.0",
+    "jspdf": "^4.2.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^20.3.41",
+    "@angular/cli": "^20.3.41",
+    "@angular/compiler-cli": "^20.3.0",
+    "@types/jasmine": "~5.1.0",
+    "jasmine-core": "~5.9.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "typescript": "~5.9.2"
+  }
+}
+
+
+
+===== FILE: \frontend\angular.json =====
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "frontend": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "polyfills": [
+              "zone.js"
+            ],
+            "tsConfig": "tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "frontend:build:production"
+            },
+            "development": {
+              "buildTarget": "frontend:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "extract-i18n": {
+          "builder": "@angular/build:extract-i18n"
+        },
+        "test": {
+          "builder": "@angular/build:karma",
+          "options": {
+            "polyfills": [
+              "zone.js",
+              "zone.js/testing"
+            ],
+            "tsConfig": "tsconfig.spec.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles.css"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+
